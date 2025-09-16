@@ -1,0 +1,51 @@
+python /home/khalil/Documents/genome_analysis/QC_TRIM/fastp/parallel.py \
+  -i /home/khalil/Documents/my_data/MEM_Carla/Renamed_for_Carla \
+  -o /home/khalil/Documents/my_data/MEM_Carla/fastp_clean \
+  -r /home/khalil/Documents/my_data/MEM_Carla/fastp_reports \
+  -a "-2 --allow_gap_overlap_trimming \
+  -r --cut_tail_mean_quality 4 --cut_right_mean_quality 20 \
+  -l 35 \
+  -p \
+  -P 20 \
+  
+#!/bin/bash
+
+# Path to input folder containing all R1 and R2 files
+INPUT_DIR="/home/khalil/Documents/my_data/MEM_Carla/fastp_clean"
+OUTPUT="/home/khalil/Documents/my_data/MEM_Carla/spades_output1"
+
+# Make output base dir if it doesn't exist
+mkdir -p "$OUTPUT"
+
+# Loop over all R1 files
+for R1 in "$INPUT_DIR"/*_R1_001.clean.fastq.gz; do
+  # Extract sample name (remove path and _R1.fastq.gz)
+  SAMPLE=$(basename "$R1" | sed 's/_R1_001.clean.fastq.gz//')
+  R2="${INPUT_DIR}/${SAMPLE}_R2_001.clean.fastq.gz"
+
+  # Check if R2 file exists
+  if [[ -f "$R2" ]]; then
+    echo "Running SPAdes for sample: $SAMPLE"
+
+    # Create output directory for this sample
+    SAMPLE_OUT="${OUTPUT}/${SAMPLE}"
+    mkdir -p "$SAMPLE_OUT"
+
+    # Run SPAdes
+    spades.py \
+      -1 "$R1" \
+      -2 "$R2" \
+      -o "$SAMPLE_OUT" \
+      --isolate \
+      -t 8
+
+    echo "Finished: $SAMPLE"
+  else
+    echo "Warning: Matching R2 not found for $R1"
+  fi
+done
+
+#Give permission and run:
+#cd /home/khalil/Documents/genome_analysis/Genome_assembly/
+#chmod +x 'Spades batch.sh' 
+#./'Spades batch.sh'
